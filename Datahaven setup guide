@@ -1,0 +1,1415 @@
+# 🚀 DataHaven Local Devnet Setup - Complete Learning Guide
+
+Complete beginner-friendly guide to setting up a DataHaven local development network with comprehensive Docker explanations.
+
+---
+
+## 📋 Table of Contents
+
+- [What is DataHaven?](#what-is-datahaven)
+- [What is Docker?](#what-is-docker)
+- [Prerequisites](#prerequisites)
+- [Step-by-Step Setup](#step-by-step-setup)
+- [Understanding Each Component](#understanding-each-component)
+- [Using Your Devnet](#using-your-devnet)
+- [Troubleshooting](#troubleshooting)
+- [Next Steps](#next-steps)
+
+---
+
+## 🎯 What is DataHaven?
+
+### **Overview**
+
+**DataHaven** is a decentralized data storage platform built on blockchain technology. Think of it as:
+- **Decentralized Dropbox** - Store files across multiple nodes
+- **Blockchain-powered** - Secure, verifiable, censorship-resistant
+- **Developer-friendly** - Easy SDK for building apps
+
+### **Key Concepts**
+
+**Local Devnet (Development Network):**
+- Test environment on your computer
+- Mirrors real DataHaven network behavior
+- Safe to experiment (no real money)
+- Fast testing and development
+
+**Why Local Devnet?**
+- ✅ No internet required for testing
+- ✅ Instant deployments
+- ✅ Full control over environment
+- ✅ Free test tokens
+- ✅ Learn without risk
+
+---
+
+## 🐳 What is Docker?
+
+### **Docker Explained Simply**
+
+**Imagine Docker as a shipping container for software:**
+
+**Traditional Way (Without Docker):**
+```
+Your Computer:
+- Must install Node.js v24
+- Must install PostgreSQL
+- Must configure environment
+- Must install Rust
+- Versions might conflict
+- "It works on my machine!" problems
+```
+
+**Docker Way:**
+```
+Your Computer:
+- Just needs Docker installed
+- Everything else runs in containers
+- Isolated environments
+- Consistent across machines
+- Easy to start/stop
+```
+
+---
+
+### **Key Docker Concepts**
+
+#### **1. Container**
+**What:** Lightweight, isolated environment running an application
+**Like:** A virtual computer inside your computer
+**Example:** One container runs PostgreSQL, another runs the DataHaven node
+
+#### **2. Image**
+**What:** Blueprint for creating containers
+**Like:** Recipe that containers are made from
+**Example:** `moonsonglabs/storage-hub:latest` is an image
+
+#### **3. Docker Pull**
+**What:** Downloads an image from Docker Hub
+**Like:** Downloading an app from App Store
+**Command:** `docker pull moonsonglabs/storage-hub:latest`
+
+#### **4. Docker Tag**
+**What:** Gives an image a name/label
+**Like:** Renaming a file for easier reference
+**Command:** `docker tag moonsonglabs/storage-hub:latest storage-hub:local`
+
+#### **5. Docker Compose**
+**What:** Tool to run multiple containers together
+**Like:** Orchestra conductor - coordinates many containers
+**Example:** Runs DataHaven node + database + backend all together
+
+---
+
+### **Docker vs Traditional Installation**
+
+| Aspect | Traditional | Docker |
+|--------|-------------|--------|
+| **Setup Time** | Hours (install each tool) | Minutes (pull images) |
+| **Conflicts** | Version conflicts possible | Isolated containers |
+| **Cleanup** | Hard to remove cleanly | Delete containers |
+| **Consistency** | "Works on my machine" | Works everywhere |
+| **Updates** | Update each tool | Pull new images |
+
+---
+
+## 📦 Prerequisites
+
+### **What You Need**
+
+#### **1. Operating System**
+**Required:** macOS or Linux (Ubuntu 24.04 is what we use!)
+**Why:** Docker works best on Unix-based systems
+
+**If using Windows:**
+- Use WSL2 (Windows Subsystem for Linux)
+- Or use a virtual machine (like we did with VirtualBox!)
+
+---
+
+#### **2. Docker**
+
+**What it does:** Runs containers (isolated environments)
+
+**Install on Ubuntu:**
+```bash
+# Update system
+sudo apt update
+
+# Install Docker
+sudo apt install -y docker.io
+
+# Start Docker service
+sudo systemctl start docker
+sudo systemctl enable docker
+
+# Add your user to docker group (no sudo needed)
+sudo usermod -aG docker $USER
+
+# Log out and back in for group to take effect
+```
+
+**Verify installation:**
+```bash
+docker --version
+```
+
+**Expected output:**
+```
+Docker version 24.0.5, build ced0996
+```
+
+**Test Docker:**
+```bash
+docker run hello-world
+```
+
+**What this does:**
+- Downloads hello-world image
+- Runs it in a container
+- Prints test message
+- Confirms Docker is working!
+
+---
+
+#### **3. Node.js ≥ 24**
+
+**What it does:** JavaScript runtime (needed for running scripts)
+
+**Install on Ubuntu:**
+```bash
+# Install Node.js 24 (LTS)
+curl -fsSL https://deb.nodesource.com/setup_24.x | sudo -E bash -
+sudo apt install -y nodejs
+
+# Verify
+node --version
+npm --version
+```
+
+**Expected output:**
+```
+v24.0.0
+10.2.3
+```
+
+**What is Node.js?**
+- JavaScript runtime (runs JavaScript outside browser)
+- Used for DataHaven scripts and tools
+- Like Python or Java, but for JavaScript
+
+---
+
+#### **4. pnpm**
+
+**What it does:** Fast, efficient package manager for Node.js
+
+**Install:**
+```bash
+npm install -g pnpm
+```
+
+**Verify:**
+```bash
+pnpm --version
+```
+
+**What is pnpm?**
+- **Stands for:** "Performant npm"
+- **Like npm but:** Faster, uses less disk space
+- **Does:** Installs JavaScript packages
+- **Think of it as:** App store for JavaScript libraries
+
+**npm vs pnpm:**
+```
+npm install  →  slower, uses more space
+pnpm install →  faster, saves disk space
+```
+
+---
+
+#### **5. Rust ≥ 1.86**
+
+**What it does:** Programming language (DataHaven is written in Rust)
+
+**Install:**
+```bash
+curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh
+```
+
+**Follow the prompts** (default options are fine)
+
+**Reload environment:**
+```bash
+source $HOME/.cargo/env
+```
+
+**Verify:**
+```bash
+rustc --version
+```
+
+**Expected output:**
+```
+rustc 1.86.0 (84c898d65 2025-01-04)
+```
+
+**What is Rust?**
+- Modern systems programming language
+- Very fast and memory-safe
+- Used for blockchain development
+- DataHaven node is written in Rust
+
+---
+
+#### **6. PostgreSQL**
+
+**What it does:** Database system (stores DataHaven data)
+
+**Install on Ubuntu:**
+```bash
+sudo apt install -y postgresql postgresql-contrib
+```
+
+**Start PostgreSQL:**
+```bash
+sudo systemctl start postgresql
+sudo systemctl enable postgresql
+```
+
+**Verify:**
+```bash
+psql --version
+```
+
+**Expected output:**
+```
+psql (PostgreSQL) 16.1
+```
+
+**What is PostgreSQL?**
+- **Database:** Stores data in organized tables
+- **Like:** Excel spreadsheets but much more powerful
+- **Used for:** Storing DataHaven's metadata
+- **Think of it as:** Filing cabinet for data
+
+---
+
+#### **7. Diesel CLI**
+
+**What it does:** Database management tool for Rust
+
+**Install system dependencies first:**
+```bash
+# Install build tools
+sudo apt update
+sudo apt install -y build-essential libpq-dev
+```
+
+**Install Diesel CLI:**
+```bash
+cargo install diesel_cli --no-default-features --features postgres
+```
+
+**This takes 5-10 minutes** (compiling Rust code)
+
+**Verify:**
+```bash
+diesel --version
+```
+
+**Expected output:**
+```
+diesel 2.1.0
+```
+
+**What is Diesel?**
+- **ORM:** Object-Relational Mapping tool
+- **Does:** Manages database schemas and migrations
+- **Like:** Blueprint manager for databases
+- **Think of it as:** Architect for database structure
+
+---
+
+## 🚀 Step-by-Step Setup
+
+### **Step 1: Clone the Repository**
+
+**Command:**
+```bash
+git clone https://github.com/Moonsong-Labs/storage-hub.git
+cd storage-hub/test
+```
+
+**Breaking it down:**
+- `git clone` = Download the repository
+- `https://github.com/Moonsong-Labs/storage-hub.git` = Repository URL
+- `cd storage-hub/test` = Enter the test directory
+
+**What you're downloading:**
+- DataHaven node source code
+- Docker configurations
+- Setup scripts
+- Test utilities
+
+**Expected output:**
+```
+Cloning into 'storage-hub'...
+remote: Enumerating objects: 12543, done.
+remote: Counting objects: 100% (1234/1234), done.
+remote: Compressing objects: 100% (567/567), done.
+Receiving objects: 100% (12543/12543), 25.4 MiB | 5.2 MiB/s, done.
+```
+
+**Directory structure:**
+```
+storage-hub/
+├── test/           ← We're here!
+│   ├── docker/
+│   ├── scripts/
+│   └── package.json
+├── node/
+├── pallets/
+└── README.md
+```
+
+---
+
+### **Step 2: Install Dependencies**
+
+**Command:**
+```bash
+pnpm i
+```
+
+**Breaking it down:**
+- `pnpm` = Package manager
+- `i` = Install (short for `install`)
+
+**What happens:**
+1. Reads `package.json` (list of needed packages)
+2. Downloads all required JavaScript libraries
+3. Installs them in `node_modules/` folder
+4. Creates `pnpm-lock.yaml` (locks versions)
+
+**Expected output:**
+```
+Packages: +234
+++++++++++++++++++++++++++++++++++++++++++++
+Progress: resolved 234, reused 234, downloaded 0, added 234, done
+
+dependencies:
++ @polkadot/api 10.9.1
++ ethers 6.7.1
+...
+
+Done in 45.2s
+```
+
+**What's being installed:**
+- **@polkadot/api** - Connect to blockchain
+- **ethers** - Ethereum library
+- **typescript** - Type-safe JavaScript
+- **viem** - Ethereum utilities
+- And many more!
+
+**Package.json explained:**
+```json
+{
+  "name": "storage-hub-tests",
+  "dependencies": {
+    "@polkadot/api": "^10.9.1",  // ^ means compatible versions
+    "ethers": "^6.7.1"
+  },
+  "scripts": {
+    "docker:start": "...script to start docker..."
+  }
+}
+```
+
+---
+
+### **Step 3: Pull Docker Images**
+
+**Commands:**
+```bash
+docker pull --platform linux/amd64 moonsonglabs/storage-hub:latest
+docker tag moonsonglabs/storage-hub:latest storage-hub:local
+
+docker pull --platform linux/amd64 moonsonglabs/storage-hub-msp-backend:latest
+docker tag moonsonglabs/storage-hub-msp-backend:latest sh-msp-backend:local
+```
+
+**Breaking down EACH part:**
+
+---
+
+#### **Command 1: Pull StorageHub Node Image**
+
+```bash
+docker pull --platform linux/amd64 moonsonglabs/storage-hub:latest
+```
+
+**What each part does:**
+- `docker pull` = Download image from Docker Hub
+- `--platform linux/amd64` = Get x86_64 version (compatible with most CPUs)
+- `moonsonglabs/storage-hub` = Image name (organization/repository)
+- `:latest` = Tag (get the newest version)
+
+**What's downloading:**
+- DataHaven node binary (the actual program)
+- Rust runtime
+- Configuration files
+- ~500 MB compressed
+
+**Expected output:**
+```
+latest: Pulling from moonsonglabs/storage-hub
+Digest: sha256:abc123...
+Status: Downloaded newer image for moonsonglabs/storage-hub:latest
+```
+
+---
+
+#### **Command 2: Tag the Image**
+
+```bash
+docker tag moonsonglabs/storage-hub:latest storage-hub:local
+```
+
+**What this does:**
+- Creates a local alias for easier reference
+- `moonsonglabs/storage-hub:latest` → `storage-hub:local`
+- Like creating a shortcut
+
+**Why?**
+- Shorter name in scripts
+- Distinguish local vs remote images
+- Easier to remember
+
+**After tagging:**
+```bash
+docker images
+```
+
+**Shows:**
+```
+REPOSITORY                          TAG      IMAGE ID
+moonsonglabs/storage-hub           latest   abc123def456
+storage-hub                        local    abc123def456  ← Same ID!
+```
+
+---
+
+#### **Command 3: Pull MSP Backend Image**
+
+```bash
+docker pull --platform linux/amd64 moonsonglabs/storage-hub-msp-backend:latest
+```
+
+**What is MSP Backend?**
+- **MSP:** Main Storage Provider
+- **Backend:** API server for file operations
+- **Does:** Handles upload/download requests
+- **Like:** Post office for your data
+
+**What's downloading:**
+- Backend API server
+- File handling logic
+- Authentication system
+- ~300 MB compressed
+
+---
+
+#### **Command 4: Tag MSP Backend**
+
+```bash
+docker tag moonsonglabs/storage-hub-msp-backend:latest sh-msp-backend:local
+```
+
+**Creates local alias for MSP backend image**
+
+---
+
+**Total download size:** ~800 MB
+**Time:** 5-10 minutes (depending on internet speed)
+
+**Why we need BOTH images:**
+1. **storage-hub** - Blockchain node (validates transactions, maintains state)
+2. **sh-msp-backend** - Storage server (handles actual file uploads/downloads)
+
+**Think of it like:**
+- **storage-hub** = Bank (records transactions)
+- **sh-msp-backend** = Vault (stores actual items)
+
+---
+
+### **Step 4: Start the Local Devnet**
+
+**Command:**
+```bash
+pnpm docker:start:solochain-evm:initialised
+```
+
+**Breaking it down:**
+- `pnpm` = Run using pnpm
+- `docker:start:solochain-evm:initialised` = Script name from package.json
+
+**What this script does:**
+1. **Starts Docker Compose** - Orchestrates multiple containers
+2. **Creates network** - Allows containers to communicate
+3. **Starts PostgreSQL** - Database container
+4. **Starts StorageHub node** - Blockchain node container
+5. **Starts MSP backend** - Storage server container
+6. **Initializes runtime** - Sets up blockchain with test data
+7. **Creates test accounts** - Pre-funded wallets
+
+**Expected output:**
+```
+Starting DataHaven local devnet...
+Creating network "test_default"
+Creating volume "test_postgres_data"
+Creating test_postgres_1 ... done
+Creating test_storage-hub_1 ... done
+Creating test_msp-backend_1 ... done
+
+Waiting for node to be ready...
+✓ Node is ready
+✓ Database initialized
+✓ MSP backend started
+
+🎉 DataHaven devnet is running!
+
+RPC URL: http://127.0.0.1:9666
+WS URL: ws://127.0.0.1:9666
+MSP URL: http://127.0.0.1:8080
+Chain ID: 181222
+
+Press Ctrl+C to stop
+```
+
+---
+
+### **Understanding What's Running**
+
+**Check running containers:**
+```bash
+docker ps
+```
+
+**You'll see:**
+```
+CONTAINER ID   IMAGE                  PORTS                    NAMES
+abc123...      storage-hub:local     0.0.0.0:9666->9666/tcp   test_storage-hub_1
+def456...      sh-msp-backend:local  0.0.0.0:8080->8080/tcp   test_msp-backend_1
+ghi789...      postgres:16           5432/tcp                 test_postgres_1
+```
+
+**Each container explained:**
+
+#### **1. storage-hub:local (Blockchain Node)**
+- **Port:** 9666
+- **What:** Substrate blockchain node with EVM
+- **Does:** Processes transactions, maintains state
+- **Like:** Bank's main computer system
+
+**Check logs:**
+```bash
+docker logs test_storage-hub_1 -f
+```
+
+**You'll see:**
+```
+2024-12-18 12:00:00 💤 Idle (0 peers), best: #0 (0x1234…), finalized #0
+2024-12-18 12:00:05 🔨 Initializing StorageHub runtime
+2024-12-18 12:00:10 ✨ Imported #1 (0x5678…)
+```
+
+---
+
+#### **2. sh-msp-backend:local (Storage Provider)**
+- **Port:** 8080
+- **What:** REST API for file operations
+- **Does:** Upload, download, list files
+- **Like:** Post office counter
+
+**Check logs:**
+```bash
+docker logs test_msp-backend_1 -f
+```
+
+**You'll see:**
+```
+Server starting on 0.0.0.0:8080
+Database connected
+MSP backend ready
+```
+
+**Test it's working:**
+```bash
+curl http://localhost:8080/health
+```
+
+**Expected response:**
+```json
+{
+  "status": "healthy",
+  "version": "1.0.0",
+  "uptime": 123
+}
+```
+
+---
+
+#### **3. postgres:16 (Database)**
+- **Port:** 5432 (internal only)
+- **What:** PostgreSQL database
+- **Does:** Stores file metadata
+- **Like:** Filing cabinet
+
+**Connect to database:**
+```bash
+docker exec -it test_postgres_1 psql -U postgres
+```
+
+**You're now in PostgreSQL shell!**
+```
+postgres=# \l                 # List databases
+postgres=# \c storage_hub     # Connect to storage_hub database
+postgres=# \dt                # List tables
+postgres=# \q                 # Quit
+```
+
+---
+
+### **Your Devnet Configuration**
+
+**Save these details:**
+
+| Parameter | Value | Purpose |
+|-----------|-------|---------|
+| **Chain ID** | 181222 | Network identifier |
+| **RPC URL** | http://127.0.0.1:9666 | JSON-RPC endpoint |
+| **WS URL** | ws://127.0.0.1:9666 | WebSocket endpoint |
+| **MSP URL** | http://127.0.0.1:8080 | Storage API endpoint |
+| **Currency** | SH (StorageHub) | Test token |
+
+---
+
+### **Step 5: Verify Everything Works**
+
+#### **Test 1: Check Node is Running**
+
+```bash
+curl -H "Content-Type: application/json" \
+     -d '{"id":1,"jsonrpc":"2.0","method":"system_chain"}' \
+     http://localhost:9666
+```
+
+**Expected response:**
+```json
+{
+  "jsonrpc": "2.0",
+  "result": "DataHaven Local Devnet",
+  "id": 1
+}
+```
+
+---
+
+#### **Test 2: Check Storage Backend**
+
+```bash
+curl http://localhost:8080/health
+```
+
+**Expected response:**
+```json
+{
+  "status": "healthy"
+}
+```
+
+---
+
+#### **Test 3: Get Test Account Info**
+
+**Pre-funded test accounts are available!**
+
+**Account 1:**
+```
+Address: 0xf24FF3a9CF04c71Dbc94D0b566f7A27B94566cac
+Private Key: 0x5fb92d6e98884f76de468fa3f6278f8807c48bebc13595d45af5bdc4da702133
+```
+
+**Check balance:**
+```bash
+curl -H "Content-Type: application/json" \
+     -d '{"id":1,"jsonrpc":"2.0","method":"eth_getBalance","params":["0xf24FF3a9CF04c71Dbc94D0b566f7A27B94566cac","latest"]}' \
+     http://localhost:9666
+```
+
+**You should see a large balance!**
+
+---
+
+## 🎓 Understanding Each Component
+
+### **1. Substrate Node (storage-hub)**
+
+**What is Substrate?**
+- Blockchain framework by Parity Technologies
+- Used to build custom blockchains
+- Powers Polkadot, Kusama, and many others
+
+**What does it do here?**
+- Maintains blockchain state
+- Processes transactions
+- Validates blocks
+- Manages accounts and balances
+
+**Architecture:**
+```
+Substrate Node
+├── Runtime (Business Logic)
+│   ├── StorageHub Pallet
+│   ├── EVM Pallet (Ethereum compatibility)
+│   ├── Balances Pallet
+│   └── Contracts Pallet
+├── Consensus (Block Production)
+├── Networking (P2P)
+└── Storage (Database)
+```
+
+---
+
+### **2. EVM Compatibility**
+
+**What is EVM?**
+- **EVM:** Ethereum Virtual Machine
+- Runs Ethereum smart contracts
+- Standard in blockchain world
+
+**Why important?**
+- ✅ Use MetaMask wallet
+- ✅ Deploy Solidity contracts
+- ✅ Compatible with Ethereum tools
+- ✅ Familiar to Ethereum developers
+
+---
+
+### **3. MSP Backend**
+
+**Architecture:**
+```
+MSP Backend
+├── REST API
+│   ├── /upload (Upload files)
+│   ├── /download (Get files)
+│   ├── /list (List buckets)
+│   └── /health (Status check)
+├── Authentication
+│   ├── SIWE (Sign-In With Ethereum)
+│   └── JWT tokens
+├── Storage Layer
+│   ├── File handling
+│   └── Metadata management
+└── Database
+    └── PostgreSQL
+```
+
+---
+
+### **4. Docker Compose Configuration**
+
+**What docker-compose does:**
+```yaml
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:16
+    environment:
+      POSTGRES_DB: storage_hub
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+    ports:
+      - "5432:5432"
+  
+  storage-hub:
+    image: storage-hub:local
+    depends_on:
+      - postgres
+    ports:
+      - "9666:9666"
+  
+  msp-backend:
+    image: sh-msp-backend:local
+    depends_on:
+      - storage-hub
+      - postgres
+    ports:
+      - "8080:8080"
+```
+
+**Understanding the flow:**
+1. **postgres** starts first (database)
+2. **storage-hub** starts (depends on database)
+3. **msp-backend** starts last (depends on both)
+
+---
+
+## 🎮 Using Your Devnet
+
+### **Scenario 1: Upload a File**
+
+```bash
+# Create test file
+echo "Hello DataHaven!" > test.txt
+
+# Upload via MSP backend
+curl -X POST \
+     -F "file=@test.txt" \
+     -F "bucket_id=my-bucket" \
+     http://localhost:8080/upload
+```
+
+---
+
+### **Scenario 2: Create a Bucket**
+
+```javascript
+// Using StorageHub SDK
+import { MspClient } from '@storagehub-sdk/msp-client';
+
+const mspClient = new MspClient({
+  baseUrl: 'http://localhost:8080'
+});
+
+const bucket = await mspClient.createBucket({
+  name: 'my-first-bucket',
+  privacy: 'private'
+});
+
+console.log('Bucket created:', bucket.id);
+```
+
+---
+
+### **Scenario 3: Check Blockchain State**
+
+```bash
+# Get latest block number
+curl -H "Content-Type: application/json" \
+     -d '{"id":1,"jsonrpc":"2.0","method":"eth_blockNumber"}' \
+     http://localhost:9666
+
+# Get account balance
+curl -H "Content-Type: application/json" \
+     -d '{"id":1,"jsonrpc":"2.0","method":"eth_getBalance","params":["0xYOUR_ADDRESS","latest"]}' \
+     http://localhost:9666
+```
+
+---
+
+## 🛑 Stopping the Devnet
+
+### **Step 1: Stop the Running Process**
+
+**In the terminal where devnet is running:**
+```
+Press Ctrl + C
+```
+
+**You'll see:**
+```
+^C
+Stopping test_msp-backend_1 ... done
+Stopping test_storage-hub_1 ... done
+Stopping test_postgres_1 ... done
+```
+
+---
+
+### **Step 2: Check Running Containers**
+
+```bash
+docker ps -a
+```
+
+**Shows all containers (including stopped ones)**
+
+---
+
+### **Step 3: Remove Containers**
+
+**Option A: Remove specific containers**
+```bash
+docker rm test_storage-hub_1
+docker rm test_msp-backend_1
+docker rm test_postgres_1
+```
+
+**Option B: Remove ALL containers (nuclear option)**
+```bash
+docker rm -f $(docker ps -a -q)
+```
+
+**Breaking it down:**
+- `docker ps -a -q` = List all container IDs
+- `docker rm -f` = Force remove
+- `$()` = Run command and use output
+
+---
+
+### **Step 4: Clean Up Volumes (Optional)**
+
+**Volumes store persistent data (databases)**
+
+```bash
+# List volumes
+docker volume ls
+
+# Remove specific volume
+docker volume rm test_postgres_data
+
+# Remove all unused volumes
+docker volume prune
+```
+
+---
+
+### **Step 5: Clean Up Networks (Optional)**
+
+```bash
+# List networks
+docker network ls
+
+# Remove specific network
+docker network rm test_default
+
+# Remove all unused networks
+docker network prune
+```
+
+---
+
+### **Complete Cleanup (Start Fresh)**
+
+```bash
+# Stop all containers
+docker stop $(docker ps -a -q)
+
+# Remove all containers
+docker rm $(docker ps -a -q)
+
+# Remove all volumes
+docker volume prune -f
+
+# Remove all networks
+docker network prune -f
+
+# Remove unused images
+docker image prune -a
+```
+
+---
+
+## 🔧 Troubleshooting
+
+### **Issue 1: Port Already in Use**
+
+**Error:**
+```
+Error starting userland proxy: listen tcp 0.0.0.0:9666: bind: address already in use
+```
+
+**Solution:**
+
+**Find what's using the port:**
+```bash
+sudo lsof -i :9666
+```
+
+**Kill the process:**
+```bash
+sudo kill -9 <PID>
+```
+
+**Or use different port** (modify docker-compose.yml)
+
+---
+
+### **Issue 2: Docker Permission Denied**
+
+**Error:**
+```
+Got permission denied while trying to connect to the Docker daemon socket
+```
+
+**Solution:**
+```bash
+# Add user to docker group
+sudo usermod -aG docker $USER
+
+# Log out and log back in
+# Or restart docker
+sudo systemctl restart docker
+```
+
+---
+
+### **Issue 3: Container Exits Immediately**
+
+**Check logs:**
+```bash
+docker logs test_storage-hub_1
+```
+
+**Common causes:**
+- Missing environment variables
+- Database not ready
+- Port conflicts
+- Resource limits
+
+---
+
+### **Issue 4: Can't Connect to RPC**
+
+**Test connection:**
+```bash
+curl http://localhost:9666
+```
+
+**If fails:**
+1. Check container is running: `docker ps`
+2. Check logs: `docker logs test_storage-hub_1`
+3. Check port is open: `netstat -tulpn | grep 9666`
+4. Try different port
+
+---
+
+### **Issue 5: Database Connection Failed**
+
+**Check postgres:**
+```bash
+docker logs test_postgres_1
+```
+
+**Connect manually:**
+```bash
+docker exec -it test_postgres_1 psql -U postgres
+```
+
+**If can't connect:**
+- Check postgres is running
+- Check credentials in config
+- Check network connectivity
+
+---
+
+### **Issue 6: Out of Disk Space**
+
+**Check disk usage:**
+```bash
+df -h
+du -sh ~/.docker
+```
+
+**Clean up:**
+```bash
+# Remove unused images
+docker image prune -a
+
+# Remove unused volumes
+docker volume prune
+
+# Remove unused networks
+docker network prune
+
+# Full cleanup
+docker system prune -a --volumes
+```
+
+---
+
+## 📚 Learning More About Docker
+
+### **Essential Docker Commands**
+
+#### **Images**
+```bash
+# List images
+docker images
+
+# Pull image
+docker pull IMAGE_NAME
+
+# Remove image
+docker rmi IMAGE_NAME
+
+# Build image from Dockerfile
+docker build -t IMAGE_NAME .
+```
+
+#### **Containers**
+```bash
+# List running containers
+docker ps
+
+# List all containers
+docker ps -a
+
+# Start container
+docker start CONTAINER_NAME
+
+# Stop container
+docker stop CONTAINER_NAME
+
+# Remove container
+docker rm CONTAINER_NAME
+
+# View logs
+docker logs CONTAINER_NAME
+
+# Follow logs live
+docker logs -f CONTAINER_NAME
+
+# Execute command in container
+docker exec -it CONTAINER_NAME bash
+```
+
+#### **Networks**
+```bash
+# List networks
+docker network ls
+
+# Create network
+docker network create NETWORK_NAME
+
+# Remove network
+docker network rm NETWORK_NAME
+
+# Inspect network
+docker network inspect NETWORK_NAME
+```
+
+#### **Volumes**
+```bash
+# List volumes
+docker volume ls
+
+# Create volume
+docker volume create VOLUME_NAME
+
+# Remove volume
+docker volume rm VOLUME_NAME
+
+# Inspect volume
+docker volume inspect VOLUME_NAME
+```
+
+---
+
+### **Docker Compose Commands**
+
+```bash
+# Start services
+docker-compose up
+
+# Start in background
+docker-compose up -d
+
+# Stop services
+docker-compose down
+
+# View logs
+docker-compose logs
+
+# Follow logs
+docker-compose logs -f
+
+# Restart service
+docker-compose restart SERVICE_NAME
+
+# Scale service
+docker-compose up --scale SERVICE_NAME=3
+```
+
+---
+
+## 🎯 Next Steps
+
+### **1. Build Your First dApp**
+
+**Tutorial:** Upload file to DataHaven
+
+```javascript
+// app.js
+import { MspClient } from '@storagehub-sdk/msp-client';
+
+const client = new MspClient({
+  baseUrl: 'http://localhost:8080'
+});
+
+// Create bucket
+const bucket = await client.createBucket({
+  name: 'my-photos'
+});
+
+// Upload file
+const file = document.getElementById('fileInput').files[0];
+const result = await client.uploadFile({
+  bucketId: bucket.id,
+  file: file
+});
+
+console.log('Uploaded:', result.fileId);
+```
+
+---
+
+### **2. Explore StorageHub SDK**
+
+**Documentation:** https://docs.datahaven.xyz/store-and-retrieve-data/use-storagehub-sdk/
+
+**What you can do:**
+- Create buckets
+- Upload files
+- Download files
+- List files
+- Delete files
+- Manage permissions
+
+---
+
+### **3. Deploy Smart Contracts**
+
+**DataHaven supports Solidity contracts!**
+
+```solidity
+// Storage.sol
+contract Storage {
+    mapping(address => string) public files;
+    
+    function storeFile(string memory fileId) public {
+        files[msg.sender] = fileId;
+    }
+    
+    function getFile() public view returns (string memory) {
+        return files[msg.sender];
+    }
+}
+```
+
+**Deploy with Hardhat or Remix**
+
+---
+
+### **4. Compare with Bitcoin Signet**
+
+**What you've learned:**
+
+| Concept | Bitcoin Signet | DataHaven Devnet |
+|---------|----------------|------------------|
+| **Purpose** | Learn Bitcoin | Learn decentralized storage |
+| **Type** | Blockchain | Blockchain + Storage |
+| **Local Setup** | bitcoind | Docker containers |
+| **Programming** | Bitcoin Script | Solidity + Rust |
+| **Use Case** | Transactions | File storage |
+
+---
+
+### **5. Move to DataHaven Testnet**
+
+**When ready, deploy to real testnet:**
+
+**Configuration:**
+```javascript
+const NETWORKS = {
+  testnet: {
+    id: 55931,
+    name: 'DataHaven Testnet',
+    rpcUrl: 'https://services.datahaven-testnet.network/testnet',
+    wsUrl: 'wss://services.datahaven-testnet.network/testnet',
+    mspUrl: 'https://deo-dh-backend.testnet.datahaven-infra.network/'
+  }
+};
+```
+
+---
+
+## 🎓 What You've Learned
+
+### **Docker Skills**
+✅ What containers are
+✅ How to pull images
+✅ How to run containers
+✅ Docker Compose orchestration
+✅ Container networking
+✅ Volume management
+✅ Log viewing
+✅ Troubleshooting containers
+
+### **Blockchain Skills**
+✅ Local devnet setup
+✅ Substrate framework
+✅ EVM compatibility
+✅ RPC/WebSocket endpoints
+✅ Test accounts
+✅ Transaction processing
+
+### **DataHaven Skills**
+✅ StorageHub node operation
+✅ MSP backend usage
+✅ File storage concepts
+✅ Bucket management
+✅ API integration
+
+---
+
+## 📊 Quick Reference
+
+### **Start Devnet**
+```bash
+cd storage-hub/test
+pnpm docker:start:solochain-evm:initialised
+```
+
+### **Stop Devnet**
+```bash
+Ctrl + C
+docker rm -f $(docker ps -a -q)
+```
+
+### **Check Status**
+```bash
+docker ps
+docker logs test_storage-hub_1 -f
+curl http://localhost:9666
+curl http://localhost:8080/health
+```
+
+### **Clean Everything**
+```bash
+docker system prune -a --volumes
+```
+
+---
+
+## 🚀 Ready to Build!
+
+You now have:
+- ✅ Docker expertise
+- ✅ Local DataHaven devnet running
+- ✅ Understanding of blockchain storage
+- ✅ Troubleshooting skills
+- ✅ Foundation for building dApps
+
+**Next challenge:** Build a decentralized file sharing app! 📁🔗
+
+---
+
+**Last Updated:** December 2024
+**Version:** 1.0
+**Tested On:** Ubuntu 24.04 LTS with Docker 24.0.5
